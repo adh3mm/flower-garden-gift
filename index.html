@@ -8423,76 +8423,66 @@ const clouds = [];
   }
 }
 
-/* ---------- the birds: real swallows, drawn frame by frame ----------
-   Not a squashed chevron: a slim body, forked tail, head and beak,
-   and two long crescent wings — the far one paler — that sweep from
-   high above the back to deep below it. Twenty-five wing positions
-   are painted once, and each bird flies through them on its own
-   rhythm, flapping in bursts and gliding between. */
+/* ---------- the birds: small and far away, high in the sky ----------
+   Not close-up swallows with long dark wings — just the soft double
+   arc a bird becomes at a distance: two gently curved, tapered
+   wings and a tiny body between them, in a warm dusk plum rather
+   than black, with feathered edges so they sit in the sky instead
+   of cutting across it. Twenty-five wing positions are painted
+   once, and each bird beats through them slowly, gliding between. */
 function birdFrame(a) {
   const c = document.createElement("canvas");
-  c.width = 340; c.height = 220;
+  c.width = 240; c.height = 120;
   const g = c.getContext("2d");
-  const ink = "#241334", farInk = "rgba(96,56,96,.92)";
-  function wing(S, tip, bend, chord, color) {
-    const dx = tip[0] - S[0], dy = tip[1] - S[1];
-    const L = Math.hypot(dx, dy) || 1, px = -dy / L, py = dx / L;
-    const ctrl = [(S[0] + tip[0]) / 2 + (tip[0] - S[0]) * -0.05 + px * bend,
-                  (S[1] + tip[1]) / 2 + (tip[1] - S[1]) * -0.05 + py * bend];
-    const spine = [];
-    for (let i = 0; i <= 28; i++) {
-      const t = i / 28, u = 1 - t;
-      spine.push([u * u * S[0] + 2 * u * t * ctrl[0] + t * t * tip[0],
-                  u * u * S[1] + 2 * u * t * ctrl[1] + t * t * tip[1]]);
+  const cx = 120, cy = 66;
+  /* a = 1 wings lifted in a soft V, 0 the resting double arc,
+     -1 wings pressed gently down — never a hard flap */
+  const span = 90 - Math.abs(a) * 11;
+  const tipY = cy - (a >= 0 ? a * 33 : a * 23);
+  const ctrlY = cy - 36 - a * 12;
+  function wing(dir, lift) {
+    const tip = [cx + dir * span, tipY + lift];
+    const ctrl = [cx + dir * span * 0.46, ctrlY + lift * 0.6];
+    const pts = [];
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30, u = 1 - t;
+      pts.push([u * u * cx + 2 * u * t * ctrl[0] + t * t * tip[0],
+                u * u * cy + 2 * u * t * ctrl[1] + t * t * tip[1]]);
     }
-    const front = [], back = [];
-    spine.forEach((q, i) => {
-      const t = i / 28;
-      const j = Math.min(i + 1, 28), k = Math.max(i - 1, 0);
-      const vx = spine[j][0] - spine[k][0], vy = spine[j][1] - spine[k][1];
-      const vl = Math.hypot(vx, vy) || 1, nx = -vy / vl, ny = vx / vl;
-      let ch = chord * Math.pow(1 - t, 0.72) * (0.35 + 0.65 * Math.min(1, t * 3 + 0.25));
-      if (t > 0.92) ch *= (1 - t) / 0.08;
-      front.push([q[0] + nx * ch * 0.38, q[1] + ny * ch * 0.38]);
-      /* primary feathers scallop the trailing edge toward the tip */
-      const sc = t > 0.45 ? 1 - 0.16 * Math.max(0, Math.sin(t * 22)) * t : 1;
-      back.push([q[0] - nx * ch * 0.62 * sc, q[1] - ny * ch * 0.62 * sc]);
-    });
-    g.fillStyle = color;
+    /* a tapered ribbon, thick at the shoulder and vanishing at the
+       tip, laid down in soft passes so the edge stays feathery */
+    for (const [grow, alpha] of [[2.6, 0.14], [1.6, 0.3], [1, 0.95]]) {
+      g.strokeStyle = "rgba(46,27,54," + alpha + ")";
+      g.lineCap = "round"; g.lineJoin = "round";
+      for (let i = 1; i < pts.length; i++) {
+        const t = i / (pts.length - 1);
+        g.lineWidth = Math.max(0.6, (7.8 * Math.pow(1 - t, 0.85) + 0.8) * grow);
+        g.beginPath();
+        g.moveTo(pts[i - 1][0], pts[i - 1][1]);
+        g.lineTo(pts[i][0], pts[i][1]);
+        g.stroke();
+      }
+    }
+  }
+  wing(-1, 3);   /* the trailing wing, a breath lower */
+  wing(1, -2);
+  /* the tiny body the wings belong to, nose into the flight */
+  for (const [grow, alpha] of [[1.9, 0.16], [1, 0.95]]) {
+    g.fillStyle = "rgba(46,27,54," + alpha + ")";
     g.beginPath();
-    front.concat(back.reverse()).forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]));
-    g.closePath(); g.fill();
+    g.ellipse(cx + 1, cy, 10 * grow, 4.6 * grow, -0.06, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(cx + 10, cy - 1, 4 * grow, 3.4 * grow, 0, 0, Math.PI * 2);
+    g.fill();
   }
-  function tipAt(S, length, up, mid, down) {
-    const deg = a >= 0 ? lerp(mid, up, a) : lerp(mid, down, -a);
-    const r = deg * Math.PI / 180;
-    return [S[0] + Math.cos(r) * length, S[1] + Math.sin(r) * length];
-  }
-  const near = [180, 106], far = [194, 101];
-  wing(far, tipAt(far, 118, -98, -168, -238), -18, 27, farInk);
-  g.fillStyle = ink;
-  g.beginPath(); /* forked tail */
-  [[132,104],[72,88],[90,107],[70,126],[130,116],[144,111]]
-    .forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]));
-  g.closePath(); g.fill();
-  g.beginPath(); /* slim body: arched back, soft belly */
-  g.moveTo(122, 109);
-  g.bezierCurveTo(156, 94, 198, 92, 226, 99);
-  g.bezierCurveTo(228, 103, 228, 105, 226, 107);
-  g.bezierCurveTo(200, 120, 156, 122, 122, 114);
-  g.closePath(); g.fill();
-  g.beginPath(); g.ellipse(225, 101, 13, 11, 0, 0, Math.PI * 2); g.fill();
-  g.beginPath(); /* beak */
-  g.moveTo(235, 98); g.lineTo(258, 103); g.lineTo(234, 107);
-  g.closePath(); g.fill();
-  wing(near, tipAt(near, 160, -116, -174, -234), -30, 42, ink);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 const BIRD_FRAMES = Array.from({ length: 25 }, (_, i) => birdFrame(-1 + i / 12));
 const birds = [];
-for (let i = 0; i < 9; i++) {
+for (let i = 0; i < 7; i++) {
   const mat = new THREE.SpriteMaterial({ map: BIRD_FRAMES[12], transparent: true, opacity: 0,
     depthWrite: false, fog: false });
   const sp = new THREE.Sprite(mat);
@@ -8501,9 +8491,9 @@ for (let i = 0; i < 9; i++) {
   const rank = Math.ceil(i / 2), dir = i === 0 ? 0 : (i % 2 ? -1 : 1);
   birds.push({ sp, rank, dir,
     phase: rand() * Math.PI * 2,
-    flap: rr(7.4, 8.6),
-    jx: rr(-0.018, 0.018), jy: rr(-0.02, 0.02),
-    size: rr(0.9, 1.08) });
+    flap: rr(3.9, 4.7),
+    jx: rr(-0.012, 0.012), jy: rr(-0.014, 0.014),
+    size: rr(0.88, 1.05) });
 }
 const mists = [];
 for (let i = 0; i < 11; i++) {
@@ -9437,10 +9427,10 @@ function draw(t) {
       const alive = fly > -0.02 && fly < 1.02 && duskFade > 0.01;
       /* leader starts a wingbeat off-screen and ends far enough past
          the right edge that the whole trailing V has left too */
-      const leadX = lerp(-halfW - halfH * 0.16, halfW + halfH * 0.72, clamp01(fly));
-      const arcY = (0.47 + Math.sin(clamp01(fly) * Math.PI) * 0.17
-        - clamp01(fly) * 0.04) * halfH;
-      const climb = Math.cos(clamp01(fly) * Math.PI) * 0.09; /* bank into the arc */
+      const leadX = lerp(-halfW - halfH * 0.16, halfW + halfH * 0.42, clamp01(fly));
+      const arcY = (0.53 + Math.sin(clamp01(fly) * Math.PI) * 0.08
+        - clamp01(fly) * 0.03) * halfH;
+      const climb = Math.cos(clamp01(fly) * Math.PI) * 0.05; /* bank into the arc */
       for (const b of birds) {
         b.sp.visible = alive;
         if (!alive) continue;
@@ -9448,13 +9438,13 @@ function draw(t) {
            own small offset and rides its own slow swell of air */
         const breathe = 1 + Math.sin(t * 0.42 + b.rank * 0.9) * 0.05;
         const near = b.dir > 0;
-        const back = b.rank * (near ? 0.118 : 0.108) * breathe;
-        const rise = b.dir === 0 ? 0 : b.rank * (near ? -0.052 : 0.062) * breathe;
+        const back = b.rank * (near ? 0.1 : 0.094) * breathe;
+        const rise = b.dir === 0 ? 0 : b.rank * (near ? -0.042 : 0.048) * breathe;
         /* flap in bursts, then glide with wings held in a shallow V */
-        const burst = smooth((0.5 + 0.5 * Math.sin(t * 0.62 + b.phase * 2.7) - 0.22) / 0.3);
+        const burst = smooth((0.5 + 0.5 * Math.sin(t * 0.45 + b.phase * 2.7) - 0.3) / 0.32);
         const beat = Math.sin(t * b.flap + b.phase * 3.1);
-        const wingA = lerp(0.42, beat, burst);
-        const bob = -beat * burst * 0.009 + Math.sin(t * 0.9 + b.phase) * 0.012;
+        const wingA = lerp(0.3, beat * 0.82, burst);
+        const bob = -beat * burst * 0.005 + Math.sin(t * 0.7 + b.phase) * 0.008;
         const px = leadX + (b.jx - back) * halfH
           + Math.sin(t * 0.55 + b.phase * 1.7) * halfH * 0.008 * b.rank;
         const py = arcY + (rise + b.jy + bob) * halfH;
@@ -9462,12 +9452,12 @@ function draw(t) {
         /* the flock recedes a little as it crosses, into the dusk */
         const depth = (b.dir === 0 ? 1 : near ? 1.07 : 0.86)
           * (1 - clamp01(fly) * 0.16) * b.size;
-        const w = halfH * 0.175 * depth;
-        b.sp.scale.set(w, w * 220 / 340, 1);
+        const w = halfH * 0.092 * depth;
+        b.sp.scale.set(w, w * 120 / 240, 1);
         b.sp.material.map = BIRD_FRAMES[Math.max(0, Math.min(24, Math.round((wingA + 1) * 12)))];
         b.sp.material.rotation = climb + Math.sin(t * 0.9 + b.phase) * 0.035
           - beat * burst * 0.03;
-        b.sp.material.opacity = 0.94 * duskFade * (near || b.dir === 0 ? 1 : 0.88);
+        b.sp.material.opacity = 0.84 * duskFade * (near || b.dir === 0 ? 1 : 0.85);
       }
     }
     for (const m of mists) {
